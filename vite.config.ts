@@ -5,16 +5,12 @@ import path from "path";
 
 import { nitro } from "nitro/vite";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(() => ({
   server: {
     host: "::",
     port: 8080,
   },
-  plugins: [dyadComponentTagger(), react(), ...(command === "serve" ? [nitro()] : [])],
-  build: {
-    outDir: ".output/public",
-    emptyOutDir: true,
-  },
+  plugins: [dyadComponentTagger(), react(), nitro()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

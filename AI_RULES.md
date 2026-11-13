@@ -1,10 +1,3 @@
-/no_think
-
-## Yanıt ve Çıktı Kuralları
-- Her zaman `/no_think` modunda çalış. Düşünme sürecini (`<think>` bloklarını) kesinlikle üretme ve gösterme.
-- Kullanıcıya açıklama, selamlama, plan özeti veya yorum metni yazma.
-- Local Agent araçlarını (dosya okuma/yazma/düzenleme) doğrudan çalıştır ve yalnızca kod değişikliklerini uygula.
-
 # Tech Stack
 
 - You are building a React application.
