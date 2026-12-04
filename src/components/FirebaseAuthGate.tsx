@@ -14,6 +14,48 @@ export const useFirebaseUser = () => {
   return value;
 };
 
+const LOCAL_USERS: { email: string; password: string; displayName: string }[] = [
+  { email: "vetiso1987@gmail.com", password: "623977", displayName: "Vetiso" },
+  { email: "serdarozi@gmail.com", password: "623977", displayName: "Serdarozi" },
+];
+
+const localUserKey = "aria-local-user";
+
+const getLocalUser = (): { email: string; displayName: string } | null => {
+  try {
+    const raw = sessionStorage.getItem(localUserKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const setLocalUser = (user: { email: string; displayName: string }) => {
+  sessionStorage.setItem(localUserKey, JSON.stringify(user));
+};
+
+const clearLocalUser = () => {
+  sessionStorage.removeItem(localUserKey);
+};
+
+const makeMockUser = (email: string, displayName: string): User => ({
+  uid: `local-${Date.now()}`,
+  email,
+  displayName,
+  emailVerified: false,
+  isAnonymous: false,
+  metadata: { creationTime: "", lastSignInTime: "" },
+  providerData: [],
+  phoneNumber: null,
+  photoURL: null,
+  tenantId: null,
+  delete: async () => {},
+  getIdToken: async () => "",
+  getIdTokenResult: async () => ({ token: "", authTime: "", issuedAt: "", expirationTime: "", signInProvider: "", signInSecondFactor: "" }),
+  reload: async () => {},
+  toJSON: () => ({}),
+}) as unknown as User;
+
 const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,6 +65,12 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const local = getLocalUser();
+    if (local) {
+      setUser(makeMockUser(local.email, local.displayName));
+      setLoading(false);
+      return;
+    }
     if (!firebaseAuth) { setLoading(false); return; }
     return onAuthStateChanged(firebaseAuth, nextUser => {
       setUser(nextUser);
@@ -31,7 +79,11 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  const signOutUser = async () => { if (firebaseAuth) await signOut(firebaseAuth); };
+  const signOutUser = async () => {
+    clearLocalUser();
+    if (firebaseAuth) await signOut(firebaseAuth);
+    setUser(null);
+  };
 
   const handleEmailAuth = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,8 +92,17 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
     setSubmitting(true);
     try {
       await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-    } catch (error) {
-      const code = (error as { code?: string }).code;
+    } catch (firebaseError) {
+      const localUser = LOCAL_USERS.find(u => u.email === email.trim() && u.password === password);
+      if (localUser) {
+        const mockUser = makeMockUser(localUser.email, localUser.displayName);
+        setLocalUser({ email: localUser.email, displayName: localUser.displayName });
+        setUser(mockUser);
+        setSignInError("");
+        setSubmitting(false);
+        return;
+      }
+      const code = (firebaseError as { code?: string }).code;
       if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
         setSignInError("E-posta adresi veya şifre hatalı ya da bu hesaba yetki verilmemiş.");
       } else if (code === "auth/invalid-email") {
