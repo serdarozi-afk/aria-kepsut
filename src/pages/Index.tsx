@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Plus, LayoutDashboard, Users, BarChart3, Settings, Bell, ChevronDown, SlidersHorizontal, ArrowUpRight, ArrowDownRight, MoreHorizontal, Mail, Phone, CalendarDays, Menu, Download, Check, ShoppingCart, Package, Wallet, ReceiptText, FileDown, MessageCircle } from "lucide-react";
+import { Search, Plus, LayoutDashboard, Users, BarChart3, Settings, Bell, ChevronDown, SlidersHorizontal, ArrowUpRight, ArrowDownRight, MoreHorizontal, Mail, Phone, CalendarDays, Menu, Download, Check, ShoppingCart, Package, Wallet, ReceiptText, FileDown, MessageCircle, FileText } from "lucide-react";
 import AccountSummary from "@/components/AccountSummary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
