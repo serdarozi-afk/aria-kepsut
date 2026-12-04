@@ -91,14 +91,14 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
                   <label className="mb-1.5 block text-xs font-semibold text-[#344842]">E-posta Adresi</label>
                   <div className="relative">
                     <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#83928c]"/>
-                    <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@mail.com" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
+                    <input type="email" required autoComplete="off" name="no-autofill" value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@mail.com" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
                   </div>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#344842]">Şifre</label>
                   <div className="relative">
                     <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#83928c]"/>
-                    <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
+                    <input type="password" required autoComplete="off" name="no-autofill" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
                   </div>
                 </div>
                 <Button type="submit" disabled={submitting} className="mt-2 h-12 w-full rounded-xl bg-[#234b45] text-sm font-semibold text-white shadow-sm hover:bg-[#1b3a35]">
