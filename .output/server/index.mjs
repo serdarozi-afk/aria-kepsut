@@ -99,38 +99,38 @@ var public_assets_data_default = {
 		"size": 12563,
 		"path": "../public/aria-logo.png"
 	},
-	"/assets/html2canvas-D9uoFFDN.js": {
+	"/assets/html2canvas-CO2L1E44.js": {
 		"type": "text/javascript; charset=utf-8",
-		"etag": "\"30b90-JmrjSD6UL1qN7+MROT/K5W19N/o\"",
-		"mtime": "2026-11-21T09:52:11.554Z",
+		"etag": "\"30b90-zPRk3DzIhqxPDlZJmioLSaII+uk\"",
+		"mtime": "2026-12-04T22:07:52.712Z",
 		"size": 199568,
-		"path": "../public/assets/html2canvas-D9uoFFDN.js"
+		"path": "../public/assets/html2canvas-CO2L1E44.js"
 	},
-	"/assets/index-Avppsp1E.js": {
+	"/assets/index-BJjb46Wo.js": {
 		"type": "text/javascript; charset=utf-8",
-		"etag": "\"ecc67-5Jme+d5hZOqmmX307D5UANgHAoE\"",
-		"mtime": "2026-11-21T09:52:11.554Z",
-		"size": 969831,
-		"path": "../public/assets/index-Avppsp1E.js"
+		"etag": "\"f5acc-UVFkXlfMcv6ZunP3eLMG9GcZXVY\"",
+		"mtime": "2026-12-04T22:07:52.711Z",
+		"size": 1006284,
+		"path": "../public/assets/index-BJjb46Wo.js"
 	},
-	"/assets/index-DZOLhxXd.css": {
+	"/assets/index-DfWTesns.css": {
 		"type": "text/css; charset=utf-8",
-		"etag": "\"12d9f-iy4wHBW1jUY+EEj6IU0DSdvhEgA\"",
-		"mtime": "2026-11-21T09:52:11.554Z",
-		"size": 77215,
-		"path": "../public/assets/index-DZOLhxXd.css"
+		"etag": "\"130a3-04BKyQ7lWgRCxyKRAKOvBzeVbZg\"",
+		"mtime": "2026-12-04T22:07:52.728Z",
+		"size": 77987,
+		"path": "../public/assets/index-DfWTesns.css"
 	},
-	"/assets/index.es-BvnDY54D.js": {
+	"/assets/index.es-DeMvdiqI.js": {
 		"type": "text/javascript; charset=utf-8",
-		"etag": "\"24fe2-2DJnWNQsHcQ9uAWO9C7Txp/QsNE\"",
-		"mtime": "2026-11-21T09:52:11.554Z",
+		"etag": "\"24fe2-RlqhkOCQdh8dCiOsxtTOJl8FKPQ\"",
+		"mtime": "2026-12-04T22:07:52.713Z",
 		"size": 151522,
-		"path": "../public/assets/index.es-BvnDY54D.js"
+		"path": "../public/assets/index.es-DeMvdiqI.js"
 	},
 	"/assets/purify.es-D0jS7ypB.js": {
 		"type": "text/javascript; charset=utf-8",
 		"etag": "\"719e-HHUzHiTyvdV08VMtsDQst6YRb9g\"",
-		"mtime": "2026-11-21T09:52:11.554Z",
+		"mtime": "2026-12-04T22:07:52.719Z",
 		"size": 29086,
 		"path": "../public/assets/purify.es-D0jS7ypB.js"
 	},
