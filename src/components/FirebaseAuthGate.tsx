@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { ArrowRight, CheckCircle2, LoaderCircle, Lock, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import firebaseAuth, { isFirebaseConfigured } from "@/lib/firebase";
@@ -20,7 +20,6 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
   const [signInError, setSignInError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -40,19 +39,18 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
     setSignInError("");
     setSubmitting(true);
     try {
-      if (isRegisterMode) {
-        await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      } else {
-        await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      }
+      await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
     } catch (error) {
       const code = (error as { code?: string }).code;
-      if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") setSignInError("E-posta adresi veya şifre hatalı.");
-      else if (code === "auth/email-already-in-use") setSignInError("Bu e-posta adresi zaten kayıtlı. Giriş yapmayı deneyin.");
-      else if (code === "auth/weak-password") setSignInError("Şifreniz en az 6 karakter olmalıdır.");
-      else if (code === "auth/invalid-email") setSignInError("Lütfen geçerli bir e-posta adresi girin.");
-      else if (code === "auth/operation-not-allowed") setSignInError("Firebase Console üzerinden E-posta/Şifre girişini aktif etmelisiniz.");
-      else setSignInError("İşlem tamamlanamadı. Bilgilerinizi ve Firebase ayarlarını kontrol edin.");
+      if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+        setSignInError("E-posta adresi veya şifre hatalı ya da bu hesaba yetki verilmemiş.");
+      } else if (code === "auth/invalid-email") {
+        setSignInError("Lütfen geçerli bir e-posta adresi girin.");
+      } else if (code === "auth/operation-not-allowed") {
+        setSignInError("Firebase Console üzerinden E-posta/Şifre girişini aktif etmelisiniz.");
+      } else {
+        setSignInError("Giriş tamamlanamadı. Bilgilerinizi ve yetkinizi kontrol edin.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -78,13 +76,13 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
             <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight md:text-[38px]">İşletmenize güvenle giriş yapın.</h1>
             <p className="mt-4 max-w-xs text-sm leading-6 text-[#d0dfd8]">Müşterilerinizi, depo stoklarınızı ve satışlarınızı yönetmeye devam edin.</p>
           </div>
-          <div className="mt-10 flex items-center gap-2 text-[11px] text-[#c1d8ce]"><ShieldCheck size={15}/> E-posta ve şifre ile güvenli kimlik doğrulama</div>
+          <div className="mt-10 flex items-center gap-2 text-[11px] text-[#c1d8ce]"><ShieldCheck size={15}/> Yetkili kullanıcılar için güvenli kimlik doğrulama</div>
         </div>
         <div className="flex flex-col justify-center p-8 md:p-11">
           <div className="mb-7">
             <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#80928a]">HOŞ GELDİNİZ</p>
-            <h2 className="mt-2 font-serif text-[27px] font-semibold tracking-tight">{isRegisterMode ? "Yeni hesap oluşturun" : "Hesabınıza giriş yapın"}</h2>
-            <p className="mt-2 text-sm leading-6 text-[#788780]">{isRegisterMode ? "ARIA KEPSUT çalışma alanına katılmak için bilgilerinizi girin." : "ARIA KEPSUT çalışma alanınıza devam etmek için e-posta ve şifrenizi girin."}</p>
+            <h2 className="mt-2 font-serif text-[27px] font-semibold tracking-tight">Hesabınıza giriş yapın</h2>
+            <p className="mt-2 text-sm leading-6 text-[#788780]">ARIA KEPSUT çalışma alanınıza devam etmek için yetkili e-posta ve şifrenizi girin.</p>
           </div>
           {isFirebaseConfigured ? (
             <>
@@ -100,19 +98,15 @@ const FirebaseAuthGate = ({ children }: { children: ReactNode }) => {
                   <label className="mb-1.5 block text-xs font-semibold text-[#344842]">Şifre</label>
                   <div className="relative">
                     <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#83928c]"/>
-                    <input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
+                    <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="h-11 w-full rounded-xl border border-[#e2e9e5] bg-[#f8faf9] pl-10 pr-3.5 text-sm text-[#263a35] outline-none transition focus:border-[#234b45] focus:bg-white"/>
                   </div>
                 </div>
                 <Button type="submit" disabled={submitting} className="mt-2 h-12 w-full rounded-xl bg-[#234b45] text-sm font-semibold text-white shadow-sm hover:bg-[#1b3a35]">
-                  {submitting ? <><LoaderCircle size={16} className="mr-2 animate-spin"/><span>İşleniyor...</span></> : <><span>{isRegisterMode ? "Kayıt Ol ve Giriş Yap" : "Giriş Yap"}</span><ArrowRight size={16} className="ml-auto text-[#b7d0c6]"/></>}
+                  {submitting ? <><LoaderCircle size={16} className="mr-2 animate-spin"/><span>Giriş yapılıyor...</span></> : <><span>Giriş Yap</span><ArrowRight size={16} className="ml-auto text-[#b7d0c6]"/></>}
                 </Button>
               </form>
               {signInError && <p role="alert" className="mt-4 rounded-xl bg-[#fff2ef] px-3.5 py-3 text-xs leading-5 text-[#a4483a]">{signInError}</p>}
-              <div className="mt-5 text-center">
-                <button type="button" onClick={() => { setIsRegisterMode(!isRegisterMode); setSignInError(""); }} className="text-xs font-medium text-[#234b45] underline-offset-4 hover:underline">
-                  {isRegisterMode ? "Zaten hesabınız var mı? Giriş yapın" : "Hesabınız yok mu? Yeni hesap oluşturun"}
-                </button>
-              </div>
+              <p className="mt-6 text-center text-[11px] leading-5 text-[#93a099]">Giriş yaparak çalışma alanına erişirsiniz. Yalnızca yönetici tarafından tanımlanan hesaplar giriş yapabilir.</p>
             </>
           ) : (
             <div className="rounded-2xl border border-[#eee3ca] bg-[#fffbf0] p-4">
