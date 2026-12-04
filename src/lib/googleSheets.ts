@@ -4,6 +4,7 @@ export const tableFields = {
   Sales: ["id", "customer", "product", "quantity", "unitPrice", "total", "date"],
   RetailSales: ["id", "product", "quantity", "unitPrice", "total", "date", "month"],
   Collections: ["id", "customer", "method", "amount", "date"],
+  TedarikciFaturalari: ["id", "ureticiAdi", "faturaNo", "faturaTarihi", "vadeTarihi", "tutar", "odenenTutar", "durum", "aciklama"],
   PlannerNotes: ["id", "date", "text"],
   ChatMessages: ["id", "sender", "text", "date", "time"],
 } as const;
@@ -16,6 +17,7 @@ export const tableTitles: Record<SheetTable, string> = {
   Sales: "Satışlar",
   RetailSales: "Perakende Satışlar",
   Collections: "Tahsilatlar",
+  TedarikciFaturalari: "Tedarikçi Faturaları",
   PlannerNotes: "Yapılacak İşler",
   ChatMessages: "Ekip Sohbeti",
 };
@@ -154,7 +156,7 @@ export const writeSheetTable = async (token: string, id: string, table: SheetTab
 };
 
 export const emptySheetRows = (): SheetRows => ({
-  Customers: [], Products: [], Sales: [], RetailSales: [], Collections: [], PlannerNotes: [], ChatMessages: [],
+  Customers: [], Products: [], Sales: [], RetailSales: [], Collections: [], TedarikciFaturalari: [], PlannerNotes: [], ChatMessages: [],
 });
 
 export const readLegacyRows = (uid: string): Partial<SheetRows> => {
