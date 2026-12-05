@@ -1,12 +1,27 @@
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, BarChart3, CreditCard, FileText, ShoppingBag, Wallet, Clock, Calendar } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Collection, RetailSale, Sale, TedarikciFaturasi } from "@/pages/Index";
 
 type ReportsPageProps = { sales: Sale[]; collections: Collection[]; retailSales: RetailSale[]; tedarikciFaturalari: TedarikciFaturasi[] };
 const money = (value: number) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} TL`;
 const currentMonth = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+
+const AYLAR: { value: string; label: string }[] = [
+  { value: "01", label: "Ocak" },
+  { value: "02", label: "Şubat" },
+  { value: "03", label: "Mart" },
+  { value: "04", label: "Nisan" },
+  { value: "05", label: "Mayıs" },
+  { value: "06", label: "Haziran" },
+  { value: "07", label: "Temmuz" },
+  { value: "08", label: "Ağustos" },
+  { value: "09", label: "Eylül" },
+  { value: "10", label: "Ekim" },
+  { value: "11", label: "Kasım" },
+  { value: "12", label: "Aralık" },
+];
 
 const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: ReportsPageProps) => {
   const [month, setMonth] = useState(currentMonth);
@@ -37,7 +52,19 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
           <h1 className="font-serif text-[32px] font-semibold tracking-tight text-[#263a35]">Raporlar</h1>
           <p className="mt-1.5 text-[13px] text-[#82918c]">Satış, tahsilat, alacak ve üretici fatura bakiyesini takip edin.</p>
         </div>
-        <label className="text-xs font-semibold text-[#53645e]">Rapor ayı<Input aria-label="Rapor ayı" type="month" lang="tr" value={month} onChange={event => setMonth(event.target.value)} className="mt-1.5 h-10 rounded-xl sm:w-[190px]"/></label>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-[#53645e]">Rapor ayı</span>
+          <Select value={month.slice(5, 7)} onValueChange={value => setMonth(`${new Date().getFullYear()}-${value}`)} className="w-[140px]">
+            <SelectTrigger className="h-9 rounded-xl border border-[#e9eeeb] bg-white pl-3 pr-10 text-[11px] font-medium text-[#53645e] outline-none">
+              <SelectValue placeholder="Ay seçin"/>
+            </SelectTrigger>
+            <SelectContent>
+              {AYLAR.map(ay => (
+                <SelectItem key={ay.value} value={ay.value}>{ay.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
