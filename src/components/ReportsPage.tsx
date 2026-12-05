@@ -33,9 +33,15 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
   const totalFaturaOdenen = tedarikciFaturalari.reduce((sum, f) => sum + f.odenenTutar, 0);
   const totalBorç = totalFaturaTutar - totalFaturaOdenen;
 
-  const monthSales = sales.filter(s => s.date.slice(0, 7) === month).reduce((sum, s) => sum + s.total, 0);
-  const monthCollections = collections.filter(c => c.date.slice(0, 7) === month).reduce((sum, c) => sum + c.amount, 0);
-  const monthRetail = retailSales.filter(s => s.month === month).reduce((sum, s) => sum + s.total, 0);
+  const getYearMonth = (dateStr: string) => {
+    const parts = dateStr.split(/[\.\/-]/);
+    if (parts.length === 3 && parts[2].length === 4) return `${parts[2]}-${parts[1]}`;
+    return dateStr.slice(0, 7);
+  };
+
+  const monthSales = sales.filter(s => getYearMonth(s.date) === month).reduce((sum, s) => sum + s.total, 0);
+  const monthCollections = collections.filter(c => getYearMonth(c.date) === month).reduce((sum, c) => sum + c.amount, 0);
+  const monthRetail = retailSales.filter(s => getYearMonth(s.date) === month).reduce((sum, s) => sum + s.total, 0);
 
   const reportCards = [
     { title: "Toplam satışlar", value: money(customerSales + retailSales.reduce((sum, sale) => sum + sale.total, 0)), icon: ArrowUpRight, color: "bg-[#eaf3f1] text-[#247b78]" },
@@ -95,7 +101,7 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf0fb] text-[#4968a3]"><BarChart3 size={19}/></span>
               <div>
                 <h2 className="font-serif text-lg font-semibold">Aylık perakende satış özeti</h2>
-                <p className="mt-1 text-xs text-[#8b9a95]">{retailSales.filter(sale => sale.month === month).length} satış kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
+                <p className="mt-1 text-xs text-[#8b9a95]">{retailSales.filter(s => getYearMonth(s.date) === month).length} satış kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
               </div>
             </div>
             <p className="mt-5 border-t border-[#edf0ee] pt-5 font-serif text-2xl font-semibold text-[#247b78]">{money(monthRetail)}</p>
@@ -106,21 +112,21 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f1] text-[#247b78]"><FileText size={19}/></span>
               <div>
                 <h2 className="font-serif text-lg font-semibold">Aylık üretici fatura özeti</h2>
-                <p className="mt-1 text-xs text-[#8b9a95]">{tedarikciFaturalari.filter(f => f.faturaTarihi.slice(0, 7) === month).length} fatura kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
+                <p className="mt-1 text-xs text-[#8b9a95]">{tedarikciFaturalari.filter(f => getYearMonth(f.faturaTarihi) === month).length} fatura kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
               </div>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-3 border-t border-[#edf0ee] pt-5">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#82928c]">Toplam fatura</p>
-                <p className="mt-1 font-serif text-xl font-semibold text-[#247b78]">{money(tedarikciFaturalari.filter(f => f.faturaTarihi.slice(0, 7) === month).reduce((sum, f) => sum + f.tutar, 0))}</p>
+                <p className="mt-1 font-serif text-xl font-semibold text-[#247b78]">{money(tedarikciFaturalari.filter(f => getYearMonth(f.faturaTarihi) === month).reduce((sum, f) => sum + f.tutar, 0))}</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#82928c]">Toplam ödenen</p>
-                <p className="mt-1 font-serif text-xl font-semibold text-[#247b78]">{money(tedarikciFaturalari.filter(f => f.faturaTarihi.slice(0, 7) === month).reduce((sum, f) => sum + f.odenenTutar, 0))}</p>
+                <p className="mt-1 font-serif text-xl font-semibold text-[#247b78]">{money(tedarikciFaturalari.filter(f => getYearMonth(f.faturaTarihi) === month).reduce((sum, f) => sum + f.odenenTutar, 0))}</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#82928c]">Kalan borç</p>
-                <p className="mt-1 font-serif text-xl font-semibold text-[#a4483a]">{money(tedarikciFaturalari.filter(f => f.faturaTarihi.slice(0, 7) === month).reduce((sum, f) => sum + (f.tutar - f.odenenTutar), 0))}</p>
+                <p className="mt-1 font-serif text-xl font-semibold text-[#a4483a]">{money(tedarikciFaturalari.filter(f => getYearMonth(f.faturaTarihi) === month).reduce((sum, f) => sum + (f.tutar - f.odenenTutar), 0))}</p>
               </div>
             </div>
           </section>
@@ -131,7 +137,7 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-serif text-lg font-semibold">Aylık satışlar</h2>
-                <p className="mt-1 text-xs text-[#8b9a95]">{sales.filter(s => s.date.slice(0, 7) === month).length} satış kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
+                <p className="mt-1 text-xs text-[#8b9a95]">{sales.filter(s => getYearMonth(s.date) === month).length} satış kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
               </div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f1] text-[#247b78]"><ShoppingBag size={18}/></span>
             </div>
@@ -155,7 +161,7 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-serif text-lg font-semibold">Aylık tahsilatlar</h2>
-                <p className="mt-1 text-xs text-[#8b9a95]">{collections.filter(c => c.date.slice(0, 7) === month).length} tahsilat kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
+                <p className="mt-1 text-xs text-[#8b9a95]">{collections.filter(c => getYearMonth(c.date) === month).length} tahsilat kaydı · {new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</p>
               </div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1ecfa] text-[#7657a1]"><Wallet size={18}/></span>
             </div>
