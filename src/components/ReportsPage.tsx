@@ -170,10 +170,6 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#82928c]">Toplam tahsilat</p>
                 <p className="mt-1 font-serif text-2xl font-semibold text-[#247b78]">{money(monthCollections)}</p>
               </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#82928c]">Aylık net (satış − tahsilat)</p>
-                <p className="mt-1 font-serif text-2xl font-semibold text-[#263a35]">{money(monthSales + monthRetail - monthCollections)}</p>
-              </div>
             </div>
           </section>
         </TabsContent>
