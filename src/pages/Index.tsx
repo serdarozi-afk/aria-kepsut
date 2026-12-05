@@ -118,53 +118,158 @@ const Index = () => {
     const sold = customerSales.reduce((sum, sale) => sum + sale.total, 0);
     const paid = customerCollections.reduce((sum, item) => sum + item.amount, 0);
     const pageWidth = 210;
+    const rowHeight = 7;
+
+    const AY_ISIMLERI: Record<string, string> = {
+      "01": "OCAK", "02": "ŞUBAT", "03": "MART", "04": "NİSAN", "05": "MAYIS", "06": "HAZIRAN",
+      "07": "TEMMUZ", "08": "AĞUSTOS", "09": "EYLÜL", "10": "EKİM", "11": "KASIM", "12": "ARALIK",
+    };
+    const getYearMonth = (dateStr: string) => {
+      const parts = dateStr.split(/[\.\/-]/);
+      if (parts.length === 3 && parts[2].length === 4) return `${parts[2]}-${parts[1]}`;
+      return dateStr.slice(0, 7);
+    };
+    const getMonthLabel = (ym: string) => {
+      const [y, m] = ym.split("-");
+      return `${AY_ISIMLERI[m] || m} ${y}`;
+    };
+
+    const salesByMonth = Object.entries(
+      customerSales.reduce<Record<string, typeof customerSales>>((groups, sale) => {
+        const ym = getYearMonth(sale.date);
+        (groups[ym] ??= []).push(sale);
+        return groups;
+      }, {})
+    ).sort(([a], [b]) => b.localeCompare(a));
+
+    const collectionsByMonth = Object.entries(
+      customerCollections.reduce<Record<string, typeof customerCollections>>((groups, item) => {
+        const ym = getYearMonth(item.date);
+        (groups[ym] ??= []).push(item);
+        return groups;
+      }, {})
+    ).sort(([a], [b]) => b.localeCompare(a));
+
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(16); pdf.setTextColor(25, 25, 25); pdf.text("ARIA KEPSUT", 13, 16);
     pdf.setFontSize(9); pdf.text(ascii("Hesap Ozeti"), 13, 27); pdf.text(ascii(`Musteri: ${customer.name}`), 13, 37);
     pdf.text(ascii(`Adres: ${customer.address}`), 13, 46); pdf.text(`TCKN: ${customer.tckn}`, 13, 55); pdf.text(ascii(`Cep tel: ${customer.phone}`), 13, 64);
-    const logoBlob = await fetch("/aria-logo.png").then(response => response.blob());
-    const logoData = await new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as string); reader.readAsDataURL(logoBlob); });
-    pdf.addImage(logoData, "PNG", 112, 20, 78, 38.5);
+    try {
+      const logoBlob = await fetch("/aria-logo.png").then(response => response.blob());
+      const logoData = await new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as string); reader.readAsDataURL(logoBlob); });
+      pdf.addImage(logoData, "PNG", 112, 16, 78, 38.5);
+    } catch {}
 
-    let y = 77;
-    const drawTable = (title: string, headers: string[], widths: number[], rows: string[][], totalLabel: string, totalValue: string) => {
-      const rowHeight = 6.5;
-      const tableWidth = widths.reduce((sum, width) => sum + width, 0);
-      const left = (pageWidth - tableWidth) / 2;
-      const drawHeader = () => {
-        let x = left;
-        headers.forEach((header, index) => {
-          pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0); pdf.rect(x, y, widths[index], rowHeight, "FD");
-          pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(255, 255, 255); pdf.text(ascii(header), x + 1.5, y + 4.4); x += widths[index];
-        });
-        y += rowHeight;
-      };
-      if (y > 268) { pdf.addPage(); y = 18; }
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(10); pdf.setTextColor(0, 0, 0); pdf.text(ascii(title), left, y); y += 5;
-      drawHeader();
-      const tableRows = rows.length ? rows : [Array.from({ length: widths.length }, (_, index) => index === 1 ? "Kayit bulunamadi" : "")];
-      tableRows.forEach((row, rowIndex) => {
-        if (y > 278) { pdf.addPage(); y = 18; drawHeader(); }
-        let x = left;
-        row.forEach((cell, index) => {
-          pdf.setFillColor(rowIndex % 2 === 0 ? 218 : 255, rowIndex % 2 === 0 ? 241 : 255, rowIndex % 2 === 0 ? 211 : 255);
-          pdf.setDrawColor(0, 0, 0); pdf.rect(x, y, widths[index], rowHeight, "FD");
-          pdf.setFont("helvetica", "normal"); pdf.setFontSize(7.5); pdf.setTextColor(0, 0, 0); drawPdfText(pdf, cell, x + 1.5, y + 4.4, widths[index] - 3); x += widths[index];
+    let y = 70;
+
+    const drawSectionTitle = (title: string) => {
+      if (y > 260) { pdf.addPage(); y = 20; }
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); pdf.setTextColor(0, 0, 0); pdf.text(ascii(title), 13, y); y += 7;
+    };
+
+    const drawSummaryBox = (label: string, value: string, x: number, w: number) => {
+      pdf.setDrawColor(0, 0, 0); pdf.rect(x, y, w, 10);
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(80, 80, 80); pdf.text(ascii(label), x + 3, y + 4);
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor(25, 25, 25); pdf.text(value, x + w - 3, y + 7, { align: "right" });
+    };
+
+    const boxW = (pageWidth - 26 - 20) / 3;
+    drawSummaryBox("TOPlam SATIŞ", money(sold), 13, boxW);
+    drawSummaryBox("TOPlam TAHSİLAT", money(paid), 13 + boxW + 10, boxW);
+    drawSummaryBox("BAKİYE", money(sold - paid), 13 + 2 * (boxW + 10), boxW);
+    y += 14;
+
+    drawSectionTitle("SATIŞ DETAY");
+
+    for (const [ym, monthSales] of salesByMonth) {
+      if (y > 250) { pdf.addPage(); y = 20; }
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.setTextColor(60, 100, 60); pdf.text(ascii(`${getMonthLabel(ym)} DETAY`), 13, y); y += 6;
+
+      const headers = ["TARİH", "ÜRÜN", "ADET", "TUTAR"];
+      const widths = [30, 90, 25, 45];
+      const left = 13;
+      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
+
+      pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
+      let x = left;
+      headers.forEach((h, i) => {
+        pdf.rect(x, y, widths[i], rowHeight, "FD");
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i];
+      });
+      y += rowHeight;
+
+      const monthTotal = monthSales.reduce((sum, s) => sum + s.total, 0);
+      monthSales.forEach((sale, idx) => {
+        if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
+        pdf.setFillColor(idx % 2 === 0 ? 255 : 245, idx % 2 === 0 ? 250 : 245, idx % 2 === 0 ? 250 : 245);
+        pdf.setDrawColor(0, 0, 0);
+        x = left;
+        const cells = [sale.date, sale.product, String(sale.quantity), money(sale.total)];
+        cells.forEach((cell, i) => {
+          pdf.rect(x, y, widths[i], rowHeight, "FD");
+          pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
+          pdf.text(ascii(cell), x + 2, y + 5, { maxWidth: widths[i] - 4 });
+          x += widths[i];
         });
         y += rowHeight;
       });
-      if (y > 278) { pdf.addPage(); y = 18; }
-      const labelWidth = widths[widths.length - 2];
-      const labelX = left + tableWidth - widths[widths.length - 1] - labelWidth;
-      pdf.setFillColor(255, 255, 255); pdf.setDrawColor(0, 0, 0); pdf.rect(left, y, labelX - left, rowHeight, "FD");
-      pdf.setFillColor(220, 220, 220); pdf.rect(labelX, y, labelWidth, rowHeight, "FD");
-      pdf.rect(labelX + labelWidth, y, widths[widths.length - 1], rowHeight, "FD");
-      pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(0, 0, 0);
-      pdf.text(ascii(totalLabel), labelX + 1.5, y + 4.4); drawPdfText(pdf, totalValue, labelX + labelWidth + 1.5, y + 4.4, widths[widths.length - 1] - 3);
-      y += rowHeight + 10;
-    };
 
-    drawTable("SATISLAR", ["TARIH", "URUN", "FIYAT", "TUTAR"], [34, 70, 38, 42], customerSales.map(sale => [sale.date, sale.product, `${sale.quantity} adet`, money(sale.total)]), "TOPLAM", money(sold));
-    drawTable("TAHSILATLAR", ["TARIH", "URUN", "FIYAT"], [42, 91, 51], customerCollections.map(item => [item.date, item.method, money(item.amount)]), "TOPLAM", money(paid));
+      if (y > 280) { pdf.addPage(); y = 20; }
+      pdf.setFillColor(230, 230, 230); pdf.setDrawColor(0, 0, 0);
+      x = left;
+      pdf.rect(x, y, widths[0] + widths[1] + widths[2], rowHeight, "FD");
+      pdf.rect(x + widths[0] + widths[1] + widths[2], y, widths[3], rowHeight, "FD");
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
+      pdf.text(ascii("TOPLAM"), x + 2, y + 5);
+      pdf.text(money(monthTotal), x + widths[0] + widths[1] + widths[2] + widths[3] - 2, y + 5, { align: "right" });
+      y += rowHeight + 6;
+    }
+
+    drawSectionTitle("TAHSİLAT DETAY");
+
+    for (const [ym, monthCollections] of collectionsByMonth) {
+      if (y > 250) { pdf.addPage(); y = 20; }
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.setTextColor(60, 100, 60); pdf.text(ascii(`${getMonthLabel(ym)} DETAY`), 13, y); y += 6;
+
+      const headers = ["TARİH", "TAHSİLAT TİPİ", "TUTAR"];
+      const widths = [40, 100, 50];
+      const left = 13;
+      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
+
+      pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
+      let x = left;
+      headers.forEach((h, i) => {
+        pdf.rect(x, y, widths[i], rowHeight, "FD");
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i];
+      });
+      y += rowHeight;
+
+      const monthTotal = monthCollections.reduce((sum, c) => sum + c.amount, 0);
+      monthCollections.forEach((item, idx) => {
+        if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
+        pdf.setFillColor(idx % 2 === 0 ? 255 : 245, idx % 2 === 0 ? 250 : 245, idx % 2 === 0 ? 250 : 245);
+        pdf.setDrawColor(0, 0, 0);
+        x = left;
+        const cells = [item.date, item.method, money(item.amount)];
+        cells.forEach((cell, i) => {
+          pdf.rect(x, y, widths[i], rowHeight, "FD");
+          pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
+          pdf.text(ascii(cell), x + 2, y + 5, { maxWidth: widths[i] - 4 });
+          x += widths[i];
+        });
+        y += rowHeight;
+      });
+
+      if (y > 280) { pdf.addPage(); y = 20; }
+      pdf.setFillColor(230, 230, 230); pdf.setDrawColor(0, 0, 0);
+      x = left;
+      pdf.rect(x, y, widths[0] + widths[1], rowHeight, "FD");
+      pdf.rect(x + widths[0] + widths[1], y, widths[2], rowHeight, "FD");
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
+      pdf.text(ascii("TOPLAM"), x + 2, y + 5);
+      pdf.text(money(monthTotal), x + widths[0] + widths[1] + widths[2] - 2, y + 5, { align: "right" });
+      y += rowHeight + 6;
+    }
+
     pdf.save(`hesap-ozeti-${ascii(customer.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}.pdf`);
   };
   const createAllBalancesPdf = () => {
