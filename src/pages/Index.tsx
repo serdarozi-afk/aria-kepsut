@@ -190,22 +190,21 @@ const Index = () => {
       const left = 13;
 
       pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
+      pdf.rect(left, y, tableWidth, rowHeight, "FD");
       let x = left;
       headers.forEach((h, i) => {
-        pdf.rect(x, y, widths[i], rowHeight, "FD");
         pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i];
       });
       y += rowHeight;
 
       const monthTotal = monthSales.reduce((sum, s) => sum + s.total, 0);
-      monthSales.forEach((sale, idx) => {
-        if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
-        pdf.setFillColor(255, 255, 255);
-        pdf.setDrawColor(0, 0, 0);
-        x = left;
+      monthSales.forEach((sale) => {
+        if (y > 280) { pdf.addPage(); y = 20; }
+        pdf.setFillColor(255, 255, 255); pdf.setDrawColor(0, 0, 0);
+        pdf.rect(left, y, tableWidth, rowHeight, "FD");
+        let x = left;
         const cells = [sale.date, sale.product, String(sale.quantity), money(sale.total)];
         cells.forEach((cell, i) => {
-          pdf.rect(x, y, widths[i], rowHeight, "FD");
           pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
           pdf.text(ascii(cell), x + 2, y + 5, { maxWidth: widths[i] - 4 });
           x += widths[i];
@@ -215,12 +214,10 @@ const Index = () => {
 
       if (y > 280) { pdf.addPage(); y = 20; }
       pdf.setFillColor(230, 230, 230); pdf.setDrawColor(0, 0, 0);
-      x = left;
-      pdf.rect(x, y, widths[0] + widths[1] + widths[2], rowHeight, "FD");
-      pdf.rect(x + widths[0] + widths[1] + widths[2], y, widths[3], rowHeight, "FD");
+      pdf.rect(left, y, tableWidth, rowHeight, "FD");
       pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
-      pdf.text(ascii("TOPLAM"), x + 2, y + 5);
-      pdf.text(money(monthTotal), x + widths[0] + widths[1] + widths[2] + widths[3] - 2, y + 5, { align: "right" });
+      pdf.text(ascii("TOPLAM"), left + 2, y + 5);
+      pdf.text(money(monthTotal), left + tableWidth - 2, y + 5, { align: "right" });
       y += rowHeight + 6;
     }
 
@@ -233,24 +230,24 @@ const Index = () => {
       const headers = ["TARİH", "TAHSİLAT TİPİ", "TUTAR"];
       const widths = [40, 100, 50];
       const left = 13;
+      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
 
       pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
+      pdf.rect(left, y, tableWidth, rowHeight, "FD");
       let x = left;
       headers.forEach((h, i) => {
-        pdf.rect(x, y, widths[i], rowHeight, "FD");
         pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i];
       });
       y += rowHeight;
 
       const monthTotal = monthCollections.reduce((sum, c) => sum + c.amount, 0);
-      monthCollections.forEach((item, idx) => {
-        if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
-        pdf.setFillColor(255, 255, 255);
-        pdf.setDrawColor(0, 0, 0);
+      monthCollections.forEach((item) => {
+        if (y > 280) { pdf.addPage(); y = 20; }
+        pdf.setFillColor(255, 255, 255); pdf.setDrawColor(0, 0, 0);
+        pdf.rect(left, y, tableWidth, rowHeight, "FD");
         x = left;
         const cells = [item.date, item.method, money(item.amount)];
         cells.forEach((cell, i) => {
-          pdf.rect(x, y, widths[i], rowHeight, "FD");
           pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
           pdf.text(ascii(cell), x + 2, y + 5, { maxWidth: widths[i] - 4 });
           x += widths[i];
@@ -260,12 +257,10 @@ const Index = () => {
 
       if (y > 280) { pdf.addPage(); y = 20; }
       pdf.setFillColor(230, 230, 230); pdf.setDrawColor(0, 0, 0);
-      x = left;
-      pdf.rect(x, y, widths[0] + widths[1], rowHeight, "FD");
-      pdf.rect(x + widths[0] + widths[1], y, widths[2], rowHeight, "FD");
+      pdf.rect(left, y, tableWidth, rowHeight, "FD");
       pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
-      pdf.text(ascii("TOPLAM"), x + 2, y + 5);
-      pdf.text(money(monthTotal), x + widths[0] + widths[1] + widths[2] - 2, y + 5, { align: "right" });
+      pdf.text(ascii("TOPLAM"), left + 2, y + 5);
+      pdf.text(money(monthTotal), left + tableWidth - 2, y + 5, { align: "right" });
       y += rowHeight + 6;
     }
 
