@@ -168,13 +168,14 @@ const Index = () => {
 
     const drawSummaryBox = (label: string, value: string, x: number, w: number) => {
       pdf.setDrawColor(0, 0, 0); pdf.rect(x, y, w, 10);
+      pdf.setFillColor(255, 255, 255);
       pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(80, 80, 80); pdf.text(ascii(label), x + 3, y + 4);
       pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor(25, 25, 25); pdf.text(value, x + w - 3, y + 7, { align: "right" });
     };
 
     const boxW = (pageWidth - 26 - 20) / 3;
-    drawSummaryBox("TOPlam SATIŞ", money(sold), 13, boxW);
-    drawSummaryBox("TOPlam TAHSİLAT", money(paid), 13 + boxW + 10, boxW);
+    drawSummaryBox("TOPLAM SATIŞ", money(sold), 13, boxW);
+    drawSummaryBox("TOPLAM TAHSİLAT", money(paid), 13 + boxW + 10, boxW);
     drawSummaryBox("BAKİYE", money(sold - paid), 13 + 2 * (boxW + 10), boxW);
     y += 14;
 
@@ -187,7 +188,6 @@ const Index = () => {
       const headers = ["TARİH", "ÜRÜN", "ADET", "TUTAR"];
       const widths = [30, 90, 25, 45];
       const left = 13;
-      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
 
       pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
       let x = left;
@@ -200,7 +200,7 @@ const Index = () => {
       const monthTotal = monthSales.reduce((sum, s) => sum + s.total, 0);
       monthSales.forEach((sale, idx) => {
         if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
-        pdf.setFillColor(idx % 2 === 0 ? 255 : 245, idx % 2 === 0 ? 250 : 245, idx % 2 === 0 ? 250 : 245);
+        pdf.setFillColor(255, 255, 255);
         pdf.setDrawColor(0, 0, 0);
         x = left;
         const cells = [sale.date, sale.product, String(sale.quantity), money(sale.total)];
@@ -233,7 +233,6 @@ const Index = () => {
       const headers = ["TARİH", "TAHSİLAT TİPİ", "TUTAR"];
       const widths = [40, 100, 50];
       const left = 13;
-      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
 
       pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
       let x = left;
@@ -246,7 +245,7 @@ const Index = () => {
       const monthTotal = monthCollections.reduce((sum, c) => sum + c.amount, 0);
       monthCollections.forEach((item, idx) => {
         if (y > 280) { pdf.addPage(); y = 20; x = left; headers.forEach((h, i) => { pdf.rect(x, y, widths[i], rowHeight, "FD"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(255, 255, 255); pdf.text(ascii(h), x + 2, y + 5); x += widths[i]; }); y += rowHeight; }
-        pdf.setFillColor(idx % 2 === 0 ? 255 : 245, idx % 2 === 0 ? 250 : 245, idx % 2 === 0 ? 250 : 245);
+        pdf.setFillColor(255, 255, 255);
         pdf.setDrawColor(0, 0, 0);
         x = left;
         const cells = [item.date, item.method, money(item.amount)];
