@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, BarChart3, CreditCard, FileText, ShoppingBag, Wallet, Clock, Calendar } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,23 +8,30 @@ type ReportsPageProps = { sales: Sale[]; collections: Collection[]; retailSales:
 const money = (value: number) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} TL`;
 const currentMonth = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7);
 
-const AYLAR: { value: string; label: string }[] = [
-  { value: "01", label: "Ocak" },
-  { value: "02", label: "Şubat" },
-  { value: "03", label: "Mart" },
-  { value: "04", label: "Nisan" },
-  { value: "05", label: "Mayıs" },
-  { value: "06", label: "Haziran" },
-  { value: "07", label: "Temmuz" },
-  { value: "08", label: "Ağustos" },
-  { value: "09", label: "Eylül" },
-  { value: "10", label: "Ekim" },
-  { value: "11", label: "Kasım" },
-  { value: "12", label: "Aralık" },
-];
+const AY_ISIMLERI: Record<string, string> = {
+  "01": "Ocak", "02": "Şubat", "03": "Mart", "04": "Nisan", "05": "Mayıs", "06": "Haziran",
+  "07": "Temmuz", "08": "Ağustos", "09": "Eylül", "10": "Ekim", "11": "Kasım", "12": "Aralık",
+};
+
+const getYearMonth = (dateStr: string) => {
+  const parts = dateStr.split(/[\.\/-]/);
+  if (parts.length === 3 && parts[2].length === 4) return `${parts[2]}-${parts[1]}`;
+  return dateStr.slice(0, 7);
+};
 
 const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: ReportsPageProps) => {
   const [month, setMonth] = useState(currentMonth);
+
+  const allYearMonths = useMemo(() => {
+    const set = new Set<string>();
+    sales.forEach(s => set.add(getYearMonth(s.date)));
+    collections.forEach(c => set.add(getYearMonth(c.date)));
+    retailSales.forEach(s => set.add(getYearMonth(s.date)));
+    tedarikciFaturalari.forEach(f => set.add(getYearMonth(f.faturaTarihi)));
+    set.add(currentMonth());
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [sales, collections, retailSales, tedarikciFaturalari]);
+
   const customerSales = sales.reduce((sum, sale) => sum + sale.total, 0);
   const totalCollections = collections.reduce((sum, item) => sum + item.amount, 0);
   const totalAlacaklar = customerSales - totalCollections;
@@ -32,12 +39,6 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
   const totalFaturaTutar = tedarikciFaturalari.reduce((sum, f) => sum + f.tutar, 0);
   const totalFaturaOdenen = tedarikciFaturalari.reduce((sum, f) => sum + f.odenenTutar, 0);
   const totalBorç = totalFaturaTutar - totalFaturaOdenen;
-
-  const getYearMonth = (dateStr: string) => {
-    const parts = dateStr.split(/[\.\/-]/);
-    if (parts.length === 3 && parts[2].length === 4) return `${parts[2]}-${parts[1]}`;
-    return dateStr.slice(0, 7);
-  };
 
   const monthSales = sales.filter(s => getYearMonth(s.date) === month).reduce((sum, s) => sum + s.total, 0);
   const monthCollections = collections.filter(c => getYearMonth(c.date) === month).reduce((sum, c) => sum + c.amount, 0);
@@ -60,14 +61,15 @@ const ReportsPage = ({ sales, collections, retailSales, tedarikciFaturalari }: R
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-[#53645e]">Rapor ayı</span>
-          <Select value={month.slice(5, 7)} onValueChange={value => setMonth(`${new Date().getFullYear()}-${value}`)} className="w-[140px]">
+          <Select value={month} onValueChange={setMonth} className="w-[160px]">
             <SelectTrigger className="h-9 rounded-xl border border-[#e9eeeb] bg-white pl-3 pr-10 text-[11px] font-medium text-[#53645e] outline-none">
               <SelectValue placeholder="Ay seçin"/>
             </SelectTrigger>
             <SelectContent>
-              {AYLAR.map(ay => (
-                <SelectItem key={ay.value} value={ay.value}>{ay.label}</SelectItem>
-              ))}
+              {allYearMonths.map(ym => {
+                const [y, m] = ym.split("-");
+                return <SelectItem key={ym} value={ym}>{`${y}-${AY_ISIMLERI[m]}`}</SelectItem>;
+              })}
             </SelectContent>
           </Select>
         </div>
