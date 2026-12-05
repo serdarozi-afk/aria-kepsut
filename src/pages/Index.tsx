@@ -188,6 +188,7 @@ const Index = () => {
       const headers = ["TARİH", "ÜRÜN", "ADET", "TUTAR"];
       const widths = [30, 90, 25, 45];
       const left = 13;
+      const tableWidth = widths.reduce((sum, w) => sum + w, 0);
 
       pdf.setFillColor(60, 166, 43); pdf.setDrawColor(0, 0, 0);
       pdf.rect(left, y, tableWidth, rowHeight, "FD");
