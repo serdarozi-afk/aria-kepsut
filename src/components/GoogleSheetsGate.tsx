@@ -63,7 +63,10 @@ const GoogleSheetsGate = ({ user, signOutUser, children }: Props) => {
 
   useEffect(() => {
     const cached = tokenStorage(user.uid);
-    if (!cached || cached.expiresAt <= Date.now()) return;
+    if (!cached || cached.expiresAt <= Date.now()) {
+      void connect();
+      return;
+    }
     void applyConnection(cached.token);
   }, [applyConnection, user.uid]);
 
