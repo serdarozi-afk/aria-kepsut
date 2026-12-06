@@ -82,7 +82,7 @@ const Index = () => {
   useEffect(() => {
     if (didLoadSheetData.current) return;
     didLoadSheetData.current = true;
-    setCustomers((data.Customers as unknown as Customer[]).map(customer => ({ ...customer, phone: normalizePhone(customer.phone) }));
+    setCustomers((data.Customers as unknown as Customer[]).map(customer => ({ ...customer, phone: normalizePhone(customer.phone) })));
     setProducts(data.Products as unknown as Product[]);
     setSales(data.Sales as unknown as Sale[]);
     setRetailSales(data.RetailSales as unknown as RetailSale[]);
