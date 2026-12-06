@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Plus, LayoutDashboard, Users, BarChart3, Settings, Bell, ChevronDown, SlidersHorizontal, ArrowUpRight, ArrowDownRight, MoreHorizontal, Mail, Phone, CalendarDays, Menu, Download, Check, ShoppingCart, Package, Wallet, ReceiptText, FileDown, MessageCircle, FileText } from "lucide-react";
+import { CircleAlert, Search, Plus, LayoutDashboard, Users, BarChart3, Settings, Bell, ChevronDown, SlidersHorizontal, ArrowUpRight, ArrowDownRight, MoreHorizontal, Mail, Phone, CalendarDays, Menu, Download, Check, ShoppingCart, Package, Wallet, ReceiptText, FileDown, MessageCircle, FileText, Mic } from "lucide-react";
 import AccountSummary from "@/components/AccountSummary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,15 +19,6 @@ export type Sale = { id: number; customer: string; product: string; quantity: nu
 export type RetailSale = { id: number; product: string; quantity: number; unitPrice: number; total: number; date: string; month: string };
 export type Collection = { id: number; customer: string; method: string; amount: number; date: string };
 export type TedarikciFaturasi = { id: number; ureticiAdi: string; faturaNo: string; faturaTarihi: string; vadeTarihi: string; tutar: number; odenenTutar: number; durum: string; aciklama: string };
-const seed: Customer[] = [
-  { id: 1, name: "Selin Yılmaz", company: "Mavi Teknoloji", address: "Kadıköy, İstanbul", tckn: "10000000146", email: "selin@mavi.io", phone: "+90 532 418 26 70", status: "Aktif müşteri", value: "₺84.500", date: "Bugün", initials: "SY", color: "bg-[#e7d9cd]" },
-  { id: 2, name: "Emre Demir", company: "Kuzey Mimarlık", address: "Çankaya, Ankara", tckn: "10000000248", email: "emre@kuzey.com", phone: "+90 555 204 12 88", status: "Teklif gönderildi", value: "₺42.000", date: "Dün", initials: "ED", color: "bg-[#dbe8dd]" },
-  { id: 3, name: "Ayşe Kaya", company: "Nar Dijital", address: "Bornova, İzmir", tckn: "10000000340", email: "ayse@nar.co", phone: "+90 536 901 53 40", status: "Yeni aday", value: "₺18.750", date: "12 Haz 2025", initials: "AK", color: "bg-[#efe1bd]" },
-  { id: 4, name: "Can Öztürk", company: "Pera Gıda", address: "Nilüfer, Bursa", tckn: "10000000442", email: "can@peragida.com", phone: "+90 530 731 09 11", status: "Görüşme planlandı", value: "₺63.200", date: "11 Haz 2025", initials: "CÖ", color: "bg-[#d9e5ed]" },
-  { id: 5, name: "Zeynep Arslan", company: "Yakamoz Turizm", address: "Muratpaşa, Antalya", tckn: "10000000544", email: "zeynep@yakamoz.com", phone: "+90 542 118 75 22", status: "Aktif müşteri", value: "₺127.000", date: "10 Haz 2025", initials: "ZA", color: "bg-[#e8dce9]" },
-  { id: 6, name: "Mert Şahin", company: "Ortaklar Hukuk", address: "Tepebaşı, Eskişehir", tckn: "10000000646", email: "mert@ortaklar.av.tr", phone: "+90 505 384 66 03", status: "Yeni aday", value: "₺29.900", date: "9 Haz 2025", initials: "MŞ", color: "bg-[#e9d8d4]" },
-];
-const removedProductNames = new Set(["Danışmanlık Paketi", "Kurumsal Lisans", "Başlangıç Paketi"]);
 const statusTone: Record<string, string> = { "Aktif müşteri": "bg-[#e7f3ee] text-[#28785d]", "Teklif gönderildi": "bg-[#fff2dc] text-[#a66a12]", "Yeni aday": "bg-[#e9effb] text-[#4968a3]", "Görüşme planlandı": "bg-[#f0eafb] text-[#7858a5]" };
 const money = (value: number) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} TL`;
 const normalizePhone = (phone: string) => {
@@ -52,10 +43,10 @@ const LegacyAccountSummary = ({ customer, sales, collections, onDownload }: Acco
 
 const Index = () => {
   const { user, signOutUser } = useFirebaseUser();
-  const { data, saveTable } = useGoogleSheets();
+  const { data, saveTable, error } = useGoogleSheets();
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
   const didLoadSheetData = useRef(false);
-  const [customers, setCustomers] = useState(seed);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [retailSales, setRetailSales] = useState<RetailSale[]>([]);
@@ -84,16 +75,19 @@ const Index = () => {
   const [unitPrice, setUnitPrice] = useState("");
   const [saleDate, setSaleDate] = useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));
   const [collectionDate, setCollectionDate] = useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   useEffect(() => {
     if (didLoadSheetData.current) return;
     didLoadSheetData.current = true;
-    setCustomers(data.Customers.length ? (data.Customers as unknown as Customer[]).map(customer => ({ ...customer, phone: normalizePhone(customer.phone) })) : seed);
-    setProducts((data.Products as unknown as Product[]).filter(product => !removedProductNames.has(product.name)));
-    if (data.Sales.length) setSales(data.Sales as unknown as Sale[]);
-    if (data.RetailSales.length) setRetailSales(data.RetailSales as unknown as RetailSale[]);
-    if (data.Collections.length) setCollections(data.Collections as unknown as Collection[]);
-    if (data.TedarikciFaturalari.length) setFaturalar(data.TedarikciFaturalari as unknown as TedarikciFaturasi[]);
+    setCustomers((data.Customers as unknown as Customer[]).map(customer => ({ ...customer, phone: normalizePhone(customer.phone) }));
+    setProducts(data.Products as unknown as Product[]);
+    setSales(data.Sales as unknown as Sale[]);
+    setRetailSales(data.RetailSales as unknown as RetailSale[]);
+    setCollections(data.Collections as unknown as Collection[]);
+    setFaturalar(data.TedarikciFaturalari as unknown as TedarikciFaturasi[]);
     setSheetsLoaded(true);
   }, [data]);
   useEffect(() => { if (sheetsLoaded) saveTable("Customers", customers); }, [customers, saveTable, sheetsLoaded]);
@@ -110,6 +104,70 @@ const Index = () => {
   const addDepotProduct = (productId: number, amount: number) => { if (!Number.isInteger(amount) || amount < 1) return; setProducts(current => current.map(item => item.id === productId ? { ...item, stock: item.stock + amount } : item)); };
   const addRetailSale = (productId: number, qty: number, unitPrice: number, date: string) => { const product = products.find(item => item.id === productId); if (!product || !Number.isInteger(qty) || qty < 1 || qty > product.stock || !Number.isFinite(unitPrice) || unitPrice < 0) return; setProducts(current => current.map(item => item.id === productId ? { ...item, stock: item.stock - qty } : item)); setRetailSales(current => [{ id: Date.now(), product: product.name, quantity: qty, unitPrice, total: qty * unitPrice, date: formatDateDmy(date), month: date.slice(0, 7) }, ...current]); };
   const addCollection = () => { const customer = customers.find(c => String(c.id) === collectionCustomer); const amount = Number(collectionAmount); if (!customer || !collectionMethod || !Number.isFinite(amount) || amount <= 0) return; setCollections([{ id: Date.now(), customer: customer.name, method: collectionMethod, amount, date: formatDateDmy(collectionDate) }, ...collections]); setCollectionCustomer(""); setCollectionMethod(""); setCollectionAmount(""); };
+
+  const startVoiceRecognition = () => {
+    setVoiceError("");
+    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
+      setVoiceError("Bu tarayıcı sesli komutu desteklemiyor.");
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = "tr-TR";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => { setIsListening(true); setVoiceTranscript(""); };
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setVoiceTranscript(transcript);
+      parseVoiceCommand(transcript);
+    };
+    recognition.onerror = () => { setVoiceError("Ses algılanamadı. Tekrar deneyin."); setIsListening(false); };
+    recognition.onend = () => { setIsListening(false); };
+
+    recognition.start();
+  };
+
+  const parseVoiceCommand = (text: string) => {
+    const lower = text.toLowerCase();
+
+    // Tarih bul: "5 Aralık 2026" veya "5 aralık 2026"
+    const dateMatch = lower.match(/(\d{1,2})\s+(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)\s+(\d{4})/);
+    if (dateMatch) {
+      const day = dateMatch[1].padStart(2, "0");
+      const monthName = dateMatch[2];
+      const year = dateMatch[3];
+      const ayMap: Record<string, string> = {
+        ocak: "01", şubat: "02", mart: "03", nisan: "04", mayıs: "05", haziran: "06",
+        temmuz: "07", ağustos: "08", eylül: "09", ekim: "10", kasım: "11", aralık: "12",
+      };
+      const month = ayMap[monthName] || "01";
+      setSaleDate(`${year}-${month}-${day}`);
+    }
+
+    // Adet bul: "3 adet" veya "3 tane"
+    const qtyMatch = lower.match(/(\d+)\s*(adet|tane|kilo|kg)/);
+    if (qtyMatch) setQuantity(qtyMatch[1]);
+
+    // Fiyat bul: "1000 tl" veya "1000₺"
+    const priceMatch = lower.match(/(\d+[\.,]?\d*)\s*(tl|₺)/);
+    if (priceMatch) setUnitPrice(priceMatch[1].replace(",", "."));
+
+    // Ürün adı: "satışekle" veya "satış ekle" kelimesinden önceki kelimeler
+    const productMatch = lower.match(/(?:satışekle|satış ekle|satış yap)/);
+    if (productMatch) {
+      const before = lower.slice(0, productMatch.index).trim();
+      // Tarih, adet, fiyat kelimelerini çıkar
+      const cleaned = before
+        .replace(/\d{1,2}\s+(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)\s+\d{4}/g, "")
+        .replace(/\d+\s*(adet|tane|kilo|kg)/g, "")
+        .replace(/\d+[\.,]?\d*\s*(tl|₺)/g, "")
+        .replace(/den|dan|i|ı|e|a/g, " ")
+        .trim();
+      if (cleaned) setSaleProduct(cleaned);
+    }
+  };
   const createAccountPdf = async (customer: Customer) => {
     const pdf = new jsPDF();
     const ascii = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/İ/g, "I");
@@ -298,6 +356,7 @@ const Index = () => {
     {mobileMenu&&<button aria-label="Menüyü kapat" onClick={()=>setMobileMenu(false)} className="fixed inset-0 z-20 bg-[#1d302b]/20 md:hidden"/>}
     <main className="min-h-screen md:pl-[250px]"><header className="sticky top-0 z-10 flex h-[68px] items-center justify-between border-b border-[#e9eeeb] bg-white/95 px-5 backdrop-blur md:px-9"><div className="flex items-center gap-3"><button onClick={()=>setMobileMenu(true)} className="md:hidden"><Menu size={20}/></button><div className="hidden items-center gap-2 text-[12px] text-[#98a5a0] sm:flex">Çalışma Alanı <span>/</span><span className="font-semibold text-[#48605a]">{activeNav}</span></div><div className="sm:hidden font-serif font-semibold">ARIA KEPSUT</div></div><div className="flex items-center gap-3"><button aria-label="Bildirimler" className="relative rounded-full p-2 text-[#81908b] hover:bg-[#f4f7f5]"><Bell size={18}/><i className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#d27a59]"/></button><div className="hidden h-7 w-px bg-[#e9eeeb] sm:block"/><button onClick={() => void signOutUser()} aria-label="Google hesabından çıkış yap" className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e7d9cd] text-[10px] font-bold text-[#765d4a]">{(user?.displayName || user?.email || "G").slice(0, 2).toUpperCase()}</div><span className="hidden max-w-[150px] truncate text-[12px] font-semibold sm:block">{user?.displayName || user?.email}</span><ChevronDown size={14} className="hidden text-[#82908c] sm:block"/></button></div></header>
       <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-9 md:py-9">
+        {error && <div role="alert" className="mb-6 rounded-xl border border-[#eed8d2] bg-[#fff2ef] px-4 py-3 text-xs leading-5 text-[#9a4d40]"><CircleAlert size={16} className="mt-0.5 shrink-0 mr-2 inline"/>{error}</div>}
         {activeNav === "Depo" ? <InventoryPage products={products} retailSales={retailSales} onAddProduct={addDepotProduct} onRetailSale={addRetailSale}/> : activeNav === "Raporlar" ? <ReportsPage sales={sales} collections={collections} retailSales={retailSales} tedarikciFaturalari={faturalar}/> : activeNav === "Yapılacak İşler" ? <TaskPlanner /> : activeNav === "Sohbet" ? <TeamChat /> : activeNav === "Üretici Faturaları" ? <SupplierPaymentsPage /> : activeNav === "Tahsilatlar" ? <>
           <div className="mb-7"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.15em] text-[#8b9b95]">ÖDEME YÖNETİMİ</p><h1 className="font-serif text-[32px] font-semibold tracking-tight text-[#263a35]">Tahsilat Formu</h1><p className="mt-1.5 text-[13px] text-[#82918c]">Müşteriden alınan ödemeyi kaydedin.</p></div>
           <section className="rounded-2xl border border-[#e7ece9] bg-white p-5 md:p-7"><div className="mb-6 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f1] text-[#247b78]"><Wallet size={19}/></span><div><h2 className="font-serif text-lg font-semibold">Yeni tahsilat</h2><p className="text-xs text-[#8b9a95]">Müşteri, ödeme türü, tarih ve tutarı girin.</p></div></div><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"><label className="text-xs font-semibold text-[#53645e]">Müşteri adı<select aria-label="Tahsilat müşteri adı" value={collectionCustomer} onChange={e=>setCollectionCustomer(e.target.value)} className={selectClass}><option value="">Kayıtlı müşteri seçin</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-xs font-semibold text-[#53645e]">Ödeme türü<select aria-label="Ödeme türü" value={collectionMethod} onChange={e=>setCollectionMethod(e.target.value)} className={selectClass}><option value="">Ödeme türü seçin</option><option value="Nakit">Nakit</option><option value="Kredi kartı">Kredi kartı</option><option value="Çek">Çek</option><option value="Havale">Havale</option></select></label><label className="text-xs font-semibold text-[#53645e]">Tarih<Input aria-label="Tahsilat tarihi" type="date" lang="tr" value={collectionDate} onChange={e=>setCollectionDate(e.target.value)} className="mt-1.5 h-10 rounded-xl"/></label><label className="text-xs font-semibold text-[#53645e]">Tutar (₺)<Input aria-label="Tahsilat tutarı" type="number" min="0.01" step="0.01" value={collectionAmount} onChange={e=>setCollectionAmount(e.target.value)} placeholder="Tutarı girin" className="mt-1.5 h-10 rounded-xl"/></label></div><div className="mt-6 flex justify-end"><Button onClick={addCollection} disabled={!collectionCustomer || !collectionMethod || !collectionAmount || Number(collectionAmount)<=0} className="h-10 rounded-xl bg-[#247b78] px-5 text-xs font-semibold hover:bg-[#1c6966]"><Check size={15} className="mr-2"/>Tahsilatı kaydet</Button></div></section>

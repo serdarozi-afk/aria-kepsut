@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import firebaseAuth from "@/lib/firebase";
 import { emptySheetRows, findOrCreateSpreadsheet, normalizeSheetIds, readLegacyRows, readSpreadsheet, writeSheetTable, type SheetRows, type SheetTable } from "@/lib/googleSheets";
 
-type GoogleSheetsContextValue = { data: SheetRows; saveTable: (table: SheetTable, rows: Record<string, unknown>[]) => void };
+type GoogleSheetsContextValue = { data: SheetRows; saveTable: (table: SheetTable, rows: Record<string, unknown>[]) => void; error: string | null };
 const GoogleSheetsContext = createContext<GoogleSheetsContextValue | null>(null);
 export const useGoogleSheets = () => {
   const value = useContext(GoogleSheetsContext);
@@ -117,7 +117,7 @@ const GoogleSheetsGate = ({ user, signOutUser, children }: Props) => {
   );
 
   return (
-    <GoogleSheetsContext.Provider value={{ data, saveTable }}>
+    <GoogleSheetsContext.Provider value={{ data, saveTable, error: error || null }}>
       <div>
         {error && (
           <div role="status" className="fixed bottom-4 right-4 z-50 flex max-w-[min(92vw,460px)] items-start gap-2 rounded-xl border border-[#eed8d2] bg-white px-4 py-3 text-xs leading-5 text-[#9a4d40] shadow-lg">

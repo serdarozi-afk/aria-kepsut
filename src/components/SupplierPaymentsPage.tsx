@@ -52,9 +52,7 @@ const SupplierPaymentsPage = () => {
   useEffect(() => {
     if (didLoad[0]) return;
     didLoad[0] = true;
-    if (data.TedarikciFaturalari.length) {
-      setFaturalar(data.TedarikciFaturalari as unknown as TedarikciFaturasi[]);
-    }
+    setFaturalar(data.TedarikciFaturalari as unknown as TedarikciFaturasi[]);
     setSheetsLoaded(true);
   }, [data]);
 
