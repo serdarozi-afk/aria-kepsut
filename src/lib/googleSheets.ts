@@ -36,22 +36,9 @@ const apiRequest = async (url: string, token: string, init: RequestInit = {}) =>
 };
 
 const sheetRange = (name: string) => `'${name.replaceAll("'", "''")}'!A:Z`;
-const spreadsheetUrl = (id: string) => `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}`;
+const spreadsheetUrl = (id: string) => `https://googleapis.com{encodeURIComponent(id)}`;
 
-const createSpreadsheet = async (token: string) => {
-  return "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
-};
-  const id = result.spreadsheetId as string;
-  const headerUpdates = Object.entries(tableTitles).map(([table, title]) => ({
-    range: `'${title}'!A1`,
-    values: [[...tableFields[table as SheetTable]]],
-  }));
-  await apiRequest(`${spreadsheetUrl(id)}/values:batchUpdate`, token, {
-    method: "POST",
-    body: JSON.stringify({ valueInputOption: "RAW", data: headerUpdates }),
-  });
-  return id;
-};
+const SHARED_SPREADSHEET_ID = "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
 
 const ensureSheets = async (token: string, id: string) => {
   const result = await apiRequest(`${spreadsheetUrl(id)}?fields=sheets.properties.sheetId,sheets.properties.title`, token);
@@ -84,11 +71,9 @@ const ensureSheets = async (token: string, id: string) => {
 };
 
 export const findOrCreateSpreadsheet = async (token: string) => {
-  const id = "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
-  await ensureSheets(token, id);
-  return id;
+  await ensureSheets(token, SHARED_SPREADSHEET_ID);
+  return SHARED_SPREADSHEET_ID;
 };
-
 
 export const readSpreadsheet = async (token: string, id: string): Promise<SheetRows> => {
   const ranges = Object.values(tableTitles).map(title => `ranges=${encodeURIComponent(sheetRange(title))}`).join("&");
