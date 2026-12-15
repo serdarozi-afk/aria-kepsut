@@ -39,13 +39,8 @@ const sheetRange = (name: string) => `'${name.replaceAll("'", "''")}'!A:Z`;
 const spreadsheetUrl = (id: string) => `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}`;
 
 const createSpreadsheet = async (token: string) => {
-  const result = await apiRequest("https://sheets.googleapis.com/v4/spreadsheets", token, {
-    method: "POST",
-    body: JSON.stringify({
-      properties: { title: "ARIA KEPSUT Veri Tabanı" },
-      sheets: Object.values(tableTitles).map(title => ({ properties: { title } })),
-    }),
-  });
+  return "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
+};
   const id = result.spreadsheetId as string;
   const headerUpdates = Object.entries(tableTitles).map(([table, title]) => ({
     range: `'${title}'!A1`,
@@ -89,12 +84,11 @@ const ensureSheets = async (token: string, id: string) => {
 };
 
 export const findOrCreateSpreadsheet = async (token: string) => {
-  const query = encodeURIComponent("name='ARIA KEPSUT Veri Tabanı' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false");
-  const found = await apiRequest(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)&pageSize=100`, token);
-  const id = found.files?.[0]?.id ? String(found.files[0].id) : await createSpreadsheet(token);
+  const id = "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
   await ensureSheets(token, id);
   return id;
 };
+
 
 export const readSpreadsheet = async (token: string, id: string): Promise<SheetRows> => {
   const ranges = Object.values(tableTitles).map(title => `ranges=${encodeURIComponent(sheetRange(title))}`).join("&");
