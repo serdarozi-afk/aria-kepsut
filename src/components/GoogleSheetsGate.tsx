@@ -71,8 +71,6 @@ const GoogleSheetsGate = ({ user, signOutUser, children }: Props) => {
     setError("");
     try {
       const provider = new GoogleAuthProvider();
-      provider.addScope("https://googleapis.com");
-      provider.addScope("https://googleapis.com");
       provider.addScope("https://www.googleapis.com/auth/spreadsheets");
       const result = await signInWithPopup(firebaseAuth, provider);
       const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
