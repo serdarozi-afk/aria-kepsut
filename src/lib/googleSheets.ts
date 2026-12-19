@@ -36,46 +36,16 @@ const apiRequest = async (url: string, token: string, init: RequestInit = {}) =>
 };
 
 const sheetRange = (name: string) => `'${name.replaceAll("'", "''")}'!A:Z`;
-const spreadsheetUrl = (id: string) => `https://googleapis.com{encodeURIComponent(id)}`;
+const spreadsheetUrl = (id: string) => `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}`;
 
 const SHARED_SPREADSHEET_ID = "1tqVCHwNAxGxcDFBuzBimgnkTbbY4f771E1Ur4XUuZ_0";
 
-const ensureSheets = async (token: string, id: string) => {
-  const result = await apiRequest(`${spreadsheetUrl(id)}?fields=sheets.properties.sheetId,sheets.properties.title`, token);
-  const sheets = (result.sheets || []) as { properties: { sheetId: number; title: string } }[];
-  const existing = new Set(sheets.map(sheet => sheet.properties.title));
-  const oldDepotSheet = sheets.find(sheet => sheet.properties.title === "Depo");
-  if (!existing.has("Ürünler") && oldDepotSheet) {
-    await apiRequest(`${spreadsheetUrl(id)}:batchUpdate`, token, {
-      method: "POST",
-      body: JSON.stringify({ requests: [{ updateSheetProperties: { properties: { sheetId: oldDepotSheet.properties.sheetId, title: "Ürünler" }, fields: "title" } }] }),
-    });
-    existing.delete("Depo");
-    existing.add("Ürünler");
-  }
-  const missing = Object.values(tableTitles).filter(title => !existing.has(title));
-  if (missing.length) {
-    await apiRequest(`${spreadsheetUrl(id)}:batchUpdate`, token, {
-      method: "POST",
-      body: JSON.stringify({ requests: missing.map(title => ({ addSheet: { properties: { title } } })) }),
-    });
-  }
-  const headers = Object.entries(tableTitles).map(([table, title]) => ({
-    range: `'${title}'!A1`,
-    values: [[...tableFields[table as SheetTable]]],
-  }));
-  await apiRequest(`${spreadsheetUrl(id)}/values:batchUpdate`, token, {
-    method: "POST",
-    body: JSON.stringify({ valueInputOption: "RAW", data: headers }),
-  });
-};
-
 export const findOrCreateSpreadsheet = async (token: string) => {
-  await ensureSheets(token, SHARED_SPREADSHEET_ID);
   return SHARED_SPREADSHEET_ID;
 };
 
-export const readSpreadsheet = async (token: string, id: string): Promise<SheetRows> => {
+export const readSpreadsheet = async (token: string): Promise<SheetRows> => {
+  const id = SHARED_SPREADSHEET_ID;
   const ranges = Object.values(tableTitles).map(title => `ranges=${encodeURIComponent(sheetRange(title))}`).join("&");
   const result = await apiRequest(`${spreadsheetUrl(id)}/values:batchGet?${ranges}`, token);
   const rows: Partial<SheetRows> = {};
@@ -119,7 +89,8 @@ export const normalizeSheetIds = (rows: SheetRows) => {
   return { rows: normalized, changedTables };
 };
 
-export const writeSheetTable = async (token: string, id: string, table: SheetTable, rows: Record<string, unknown>[]) => {
+export const writeSheetTable = async (token: string, table: SheetTable, rows: Record<string, unknown>[]) => {
+  const id = SHARED_SPREADSHEET_ID;
   const title = tableTitles[table];
   await apiRequest(`${spreadsheetUrl(id)}/values:batchClear`, token, {
     method: "POST",
