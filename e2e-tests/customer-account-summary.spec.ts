@@ -23,6 +23,7 @@ test("shows a customer's sales and collections and downloads the account summary
   await expect(page.getByText("Nakit", { exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "15/03/2030" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "16/03/2030" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "BİRİM FİYAT" })).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "PDF oluştur" }).click();

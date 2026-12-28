@@ -37,7 +37,7 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
       (groups[ym] ??= []).push(sale);
       return groups;
     }, {})
-  ).sort(([a], [b]) => b.localeCompare(a));
+  ).sort(([a], [b]) => a.localeCompare(b));
 
   const collectionsByMonth = Object.entries(
     collections.reduce<Record<string, Collection[]>>((groups, item) => {
@@ -45,7 +45,7 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
       (groups[ym] ??= []).push(item);
       return groups;
     }, {})
-  ).sort(([a], [b]) => b.localeCompare(a));
+  ).sort(([a], [b]) => a.localeCompare(b));
 
   const summaryCards = [
     { label: "Toplam satış", value: salesTotal, tone: "text-[#247b78]", background: "bg-[#eaf3f1]" },
@@ -80,14 +80,15 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
                 </button>
               </div>
               {expanded && (
-                <div className="bg-[#fbfcfb]">
-                  <table className="w-full text-left text-xs">
+                <div className="overflow-x-auto bg-[#fbfcfb]">
+                  <table className="w-full min-w-[520px] text-left text-xs">
                     <thead className="bg-[#fafbfa] text-[#83918c]">
                       <tr>
-                        <th className="p-2.5">TARİH</th>
+                        <th className="w-[92px] p-2.5">TARİH</th>
                         <th className="p-2.5">ÜRÜN</th>
-                        <th className="p-2.5 text-center">ADET</th>
-                        <th className="p-2.5 text-right">TUTAR</th>
+                        <th className="w-[64px] p-2.5 text-center">ADET</th>
+                        <th className="w-[112px] p-2.5 text-right">BİRİM FİYAT</th>
+                        <th className="w-[112px] p-2.5 text-right">TUTAR</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -96,11 +97,12 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
                           <td className="p-2.5">{sale.date}</td>
                           <td className="p-2.5">{sale.product}</td>
                           <td className="p-2.5 text-center">{sale.quantity}</td>
+                          <td className="p-2.5 text-right">{money(sale.unitPrice ?? 0)}</td>
                           <td className="p-2.5 text-right font-medium">{money(sale.total)}</td>
                         </tr>
                       ))}
                       <tr className="border-t border-[#f0f2f1] bg-[#f0f2f1]">
-                        <td className="p-2.5 font-semibold" colSpan="3">TOPLAM</td>
+                        <td className="p-2.5 font-semibold" colSpan={4}>TOPLAM</td>
                         <td className="p-2.5 text-right font-semibold">{money(monthTotal)}</td>
                       </tr>
                     </tbody>
@@ -152,7 +154,7 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
                         </tr>
                       ))}
                       <tr className="border-t border-[#f0f2f1] bg-[#f0f2f1]">
-                        <td className="p-2.5 font-semibold" colSpan="2">TOPLAM</td>
+                        <td className="p-2.5 font-semibold" colSpan={2}>TOPLAM</td>
                         <td className="p-2.5 text-right font-semibold">{money(monthTotal)}</td>
                       </tr>
                     </tbody>
