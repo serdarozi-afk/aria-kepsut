@@ -198,7 +198,7 @@ const Index = () => {
         (groups[ym] ??= []).push(sale);
         return groups;
       }, {})
-    ).sort(([a], [b]) => b.localeCompare(a));
+    ).sort(([a], [b]) => a.localeCompare(b));
 
     const collectionsByMonth = Object.entries(
       customerCollections.reduce<Record<string, typeof customerCollections>>((groups, item) => {
@@ -206,7 +206,7 @@ const Index = () => {
         (groups[ym] ??= []).push(item);
         return groups;
       }, {})
-    ).sort(([a], [b]) => b.localeCompare(a));
+    ).sort(([a], [b]) => a.localeCompare(b));
 
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(16); pdf.setTextColor(25, 25, 25); pdf.text("ARIA KEPSUT", 13, 16);
     pdf.setFontSize(9); pdf.text(ascii("Hesap Ozeti"), 13, 27); pdf.text(ascii(`Musteri: ${customer.name}`), 13, 37);
@@ -243,8 +243,8 @@ const Index = () => {
       if (y > 250) { pdf.addPage(); y = 20; }
       pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.setTextColor(60, 100, 60); pdf.text(ascii(`${getMonthLabel(ym)} DETAY`), 13, y); y += 6;
 
-      const headers = ["TARİH", "ÜRÜN", "ADET", "TUTAR"];
-      const widths = [30, 90, 25, 45];
+      const headers = ["TARİH", "ÜRÜN", "ADET", "BİRİM FİYAT", "TUTAR"];
+      const widths = [26, 74, 18, 33, 33];
       const left = 13;
       const tableWidth = widths.reduce((sum, w) => sum + w, 0);
 
@@ -262,7 +262,7 @@ const Index = () => {
         pdf.setFillColor(255, 255, 255); pdf.setDrawColor(0, 0, 0);
         pdf.rect(left, y, tableWidth, rowHeight, "FD");
         let x = left;
-        const cells = [sale.date, sale.product, String(sale.quantity), money(sale.total)];
+        const cells = [sale.date, sale.product, String(sale.quantity), money(sale.unitPrice ?? 0), money(sale.total)];
         cells.forEach((cell, i) => {
           pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(0, 0, 0);
           pdf.text(ascii(cell), x + 2, y + 5, { maxWidth: widths[i] - 4 });
