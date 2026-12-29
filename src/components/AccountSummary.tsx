@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
-import { ChevronDown, FileDown, MessageCircle } from "lucide-react";
+import { Check, ChevronDown, FileDown, MessageCircle, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { Collection, Customer, Sale } from "@/pages/Index";
 
 const money = (value: number) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} TL`;
@@ -21,9 +22,45 @@ const getMonthLabel = (ym: string) => {
   return `${AY_ISIMLERI[m] || m} ${y}`;
 };
 
-type Props = { customer: Customer; sales: Sale[]; collections: Collection[]; onDownload: () => void };
-const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => {
+const toIsoDate = (dateStr: string) => {
+  const parts = dateStr.split(/[\.\-\/]/);
+  if (parts.length !== 3) return "";
+  const [d, m, y] = parts;
+  return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+};
+
+const fromIsoDate = (isoDate: string) => isoDate.split("-").reverse().join("/");
+
+type Props = { customer: Customer; sales: Sale[]; collections: Collection[]; onDownload: () => void; onUpdateSale: (sale: Sale) => void };
+const AccountSummary = ({ customer, sales, collections, onDownload, onUpdateSale }: Props) => {
   const [expandedMonths, setExpandedMonths] = useState<string[]>([]);
+  const [editingSaleId, setEditingSaleId] = useState<number | null>(null);
+  const [editDate, setEditDate] = useState("");
+  const [editQuantity, setEditQuantity] = useState("");
+  const [editUnitPrice, setEditUnitPrice] = useState("");
+
+  const startEdit = (sale: Sale) => {
+    setEditingSaleId(sale.id);
+    setEditDate(toIsoDate(sale.date));
+    setEditQuantity(String(sale.quantity));
+    setEditUnitPrice(String(sale.unitPrice ?? 0));
+  };
+
+  const cancelEdit = () => setEditingSaleId(null);
+
+  const saveEdit = (sale: Sale) => {
+    const quantity = Number(editQuantity);
+    const unitPrice = Number(editUnitPrice);
+    if (!Number.isFinite(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) return;
+    onUpdateSale({
+      ...sale,
+      date: editDate ? fromIsoDate(editDate) : sale.date,
+      quantity,
+      unitPrice,
+      total: quantity * unitPrice,
+    });
+    setEditingSaleId(null);
+  };
   const salesTotal = sales.reduce((sum, sale) => sum + sale.total, 0);
   const collectionsTotal = collections.reduce((sum, item) => sum + item.amount, 0);
   const whatsappMessage = `Aria Kepsut Yem Hesap Özeti\nMüşteri: ${customer.name}\nToplam satış: ${money(salesTotal)}\nToplam tahsilat: ${money(collectionsTotal)}\nBakiye: ${money(salesTotal - collectionsTotal)}`;
@@ -60,7 +97,10 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
     <div className="grid gap-3 rounded-xl bg-[#f6faf8] p-4 text-xs sm:grid-cols-2"><p><span className="text-[#82918c]">Adres: </span>{customer.address}</p><p><span className="text-[#82918c]">TCKN: </span>{customer.tckn}</p><p><span className="text-[#82918c]">Cep tel: </span>{customer.phone}</p></div>
 
     <section>
-      <h3 className="mb-2 text-sm font-semibold">SATIŞ DETAY</h3>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">SATIŞ DETAY</h3>
+        <p className="text-[10px] text-[#96a29e]">Bir satıra tıklayarak adet, birim fiyat ve tarihi düzenleyebilirsiniz.</p>
+      </div>
       {sales.length === 0 ? (
         <p className="rounded-lg bg-[#fafbfa] p-3 text-xs text-[#8b9a95]">Bu müşteri için kayıtlı satış yok.</p>
       ) : (
@@ -92,15 +132,88 @@ const AccountSummary = ({ customer, sales, collections, onDownload }: Props) => 
                       </tr>
                     </thead>
                     <tbody>
-                      {monthSales.map(sale => (
-                        <tr key={sale.id} className="border-t border-[#f0f2f1]">
-                          <td className="p-2.5">{sale.date}</td>
-                          <td className="p-2.5">{sale.product}</td>
-                          <td className="p-2.5 text-center">{sale.quantity}</td>
-                          <td className="p-2.5 text-right">{money(sale.unitPrice ?? 0)}</td>
-                          <td className="p-2.5 text-right font-medium">{money(sale.total)}</td>
-                        </tr>
-                      ))}
+                      {monthSales.map(sale => {
+                        const isEditing = editingSaleId === sale.id;
+                        return <Fragment key={sale.id}>
+                          <tr
+                            onClick={() => startEdit(sale)}
+                            className={`cursor-pointer border-t border-[#f0f2f1] transition ${isEditing ? "bg-[#eef5f2]" : "hover:bg-[#f4f8f6]"}`}
+                          >
+                            <td className="p-2.5">{sale.date}</td>
+                            <td className="p-2.5">
+                              <span className="flex items-center gap-1.5">
+                                {sale.product}
+                                <Pencil size={11} className="shrink-0 text-[#a9b6b1]" />
+                              </span>
+                            </td>
+                            <td className="p-2.5 text-center">{sale.quantity}</td>
+                            <td className="p-2.5 text-right">{money(sale.unitPrice ?? 0)}</td>
+                            <td className="p-2.5 text-right font-medium">{money(sale.total)}</td>
+                          </tr>
+                          {isEditing && (
+                            <tr className="border-t border-[#e3ece8] bg-[#eef5f2]">
+                              <td colSpan={5} className="p-3">
+                                <div className="flex flex-wrap items-end gap-2">
+                                  <label className="text-[10px] font-bold uppercase tracking-wide text-[#687874]">
+                                    Tarih
+                                    <Input
+                                      aria-label="Satış tarihi düzenle"
+                                      type="date"
+                                      value={editDate}
+                                      onChange={event => setEditDate(event.target.value)}
+                                      className="mt-1 h-8 w-[142px] rounded-lg border-[#dbe6e1] bg-white text-xs"
+                                    />
+                                  </label>
+                                  <label className="text-[10px] font-bold uppercase tracking-wide text-[#687874]">
+                                    Adet
+                                    <Input
+                                      aria-label="Satış adedi düzenle"
+                                      type="number"
+                                      min="1"
+                                      step="1"
+                                      value={editQuantity}
+                                      onChange={event => setEditQuantity(event.target.value)}
+                                      className="mt-1 h-8 w-[86px] rounded-lg border-[#dbe6e1] bg-white text-xs"
+                                    />
+                                  </label>
+                                  <label className="text-[10px] font-bold uppercase tracking-wide text-[#687874]">
+                                    Birim fiyat
+                                    <Input
+                                      aria-label="Satış birim fiyatı düzenle"
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={editUnitPrice}
+                                      onChange={event => setEditUnitPrice(event.target.value)}
+                                      className="mt-1 h-8 w-[112px] rounded-lg border-[#dbe6e1] bg-white text-xs"
+                                    />
+                                  </label>
+                                  <span className="ml-auto flex items-center gap-2">
+                                    <span className="text-[11px] font-semibold text-[#247b78]">
+                                      {money((Number(editQuantity) || 0) * (Number(editUnitPrice) || 0))}
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      onClick={event => { event.stopPropagation(); saveEdit(sale); }}
+                                      className="h-8 rounded-lg bg-[#247b78] px-3 text-[11px] font-semibold hover:bg-[#1c6966]"
+                                    >
+                                      <Check size={13} className="mr-1" />Kaydet
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={event => { event.stopPropagation(); cancelEdit(); }}
+                                      className="h-8 rounded-lg border-[#dbe6e1] px-3 text-[11px] font-semibold text-[#5c7068]"
+                                    >
+                                      <X size={13} className="mr-1" />İptal
+                                    </Button>
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>;
+                      })}
                       <tr className="border-t border-[#f0f2f1] bg-[#f0f2f1]">
                         <td className="p-2.5 font-semibold" colSpan={4}>TOPLAM</td>
                         <td className="p-2.5 text-right font-semibold">{money(monthTotal)}</td>
